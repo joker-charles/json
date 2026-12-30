@@ -15,9 +15,15 @@ using json_serializer = JSONSerializer<T, SFINAE>;
 
 ## Notes
 
-#### Default type
+### Default type
 
 The default values for `json_serializer` is [`adl_serializer`](../adl_serializer/index.md).
+
+### Requirements
+
+A custom serializer must provide `#!cpp static void to_json(basic_json&, T)` for every type it serializes, and either
+`#!cpp static void from_json(const basic_json&, T&)` or `#!cpp static T from_json(const basic_json&)` for every type it
+deserializes. See [Template Parameter Requirements](../../features/types/template_parameters.md#jsonserializer).
 
 ## Examples
 
@@ -36,6 +42,14 @@ The default values for `json_serializer` is [`adl_serializer`](../adl_serializer
     --8<-- "examples/from_json__non_default_constructible.output"
     ```
 
+## See also
+
+- [`adl_serializer`](../adl_serializer/index.md) - the default `json_serializer`
+- [`get`](get.md) - explicit type conversion using the `json_serializer`'s `from_json()` method
+- [`get_to`](get_to.md) - explicit type conversion into a variable using the `json_serializer`'s `from_json()` method
+- [Arbitrary Type Conversions](../../features/arbitrary_types.md) - the article on converting between JSON values and arbitrary types
+- [Template Parameter Requirements](../../features/types/template_parameters.md) - requirements on the `JSONSerializer` template parameter
+
 ## Version history
 
-- Since version 2.0.0.
+- Added in version 2.1.0.

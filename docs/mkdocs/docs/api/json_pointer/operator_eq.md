@@ -18,13 +18,11 @@ bool operator==(
     const json_pointer<RefStringTypeRhs>& rhs);                     // (2)
 
 // since C++20
-class json_pointer {
-    template<typename RefStringTypeRhs>
-    bool operator==(
-        const json_pointer<RefStringTypeRhs>& rhs) const noexcept;  // (1)
+template<typename RefStringTypeRhs>
+bool operator==(
+    const json_pointer<RefStringTypeRhs>& rhs) const noexcept;      // (1)
 
-    bool operator==(const string_t& rhs) const;                     // (2)
-};
+bool operator==(const string_t& rhs) const;                         // (2)
 ```
 
 1. Compares two JSON pointers for equality by comparing their reference tokens.
@@ -77,6 +75,8 @@ tokens.
 
     Overload 2 is deprecated and will be removed in a future major version release.
 
+    See the [migration guide](../../integration/migration_guide.md#json-pointers) for how to update existing code.
+
 ## Examples
 
 ??? example "Example: (1) Comparing JSON pointers"
@@ -106,6 +106,11 @@ tokens.
     ```
     --8<-- "examples/json_pointer__operator__equal_stringtype.output"
     ```
+
+## See also
+
+- [`operator!=`](operator_ne.md) - compare for inequality
+- [`operator<=>`](operator_spaceship.md) - comparison: 3-way (C++20)
 
 ## Version history
 

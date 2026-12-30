@@ -4,15 +4,23 @@
 
 A `basic_json` value is a container and allows access via iterators. Depending on the value type, `basic_json` stores zero or more values.
 
-As for other containers, `begin()` returns an iterator to the first value and `end()` returns an iterator to the value following the last value. The latter iterator is a placeholder and cannot be dereferenced. In case of null values, empty arrays, or empty objects, `begin()` will return `end()`.
+As for other containers, [`begin()`](../api/basic_json/begin.md) returns an iterator to the first value and
+[`end()`](../api/basic_json/end.md) returns an iterator to the value following the last value. The latter iterator is a
+placeholder and cannot be dereferenced. In case of null values, empty arrays, or empty objects, `begin()` will return
+`end()`. Likewise, `rbegin()` will return `rend()`. Accessing a null value through an iterator with `*` or `->` throws
+[`invalid_iterator.214`](../home/exceptions.md#jsonexceptioninvalid_iterator214).
 
-![Illustration from cppreference.com](../images/range-begin-end.svg)
+<div class="nj-fig-wrap" markdown>
+--8<-- "images/range-begin-end.svg"
+</div>
+
+<p class="nj-caption" markdown>The range of `begin()` and `end()`: `begin()` refers to the first element, `end()` to the position after the last element, which must not be dereferenced.</p>
 
 ### Iteration order for objects
 
-When iterating over objects, values are ordered with respect to the `object_comparator_t` type which defaults to `std::less`. See the [types documentation](types/index.md#key-order) for more information.
+When iterating over objects, values are ordered with respect to the `object_comparator_t` type which defaults to `std::less`. An [`ordered_json`](../api/ordered_json.md) object keeps the insertion order instead. See the [types documentation](types/index.md#key-order) for more information.
 
-??? example
+??? example "Example: iteration order of object values"
 
     ```cpp
     // create JSON object {"one": 1, "two": 2, "three": 3}
@@ -41,7 +49,7 @@ When iterating over objects, values are ordered with respect to the `object_comp
 
 The JSON iterators have two member functions, `key()` and `value()` to access the object key and stored value, respectively. When calling `key()` on a non-object iterator, an [invalid_iterator.207](../home/exceptions.md#jsonexceptioninvalid_iterator207) exception is thrown.
 
-??? example
+??? example "Example: access object keys with `key()` and `value()`"
 
     ```cpp
     // create JSON object {"one": 1, "two": 2, "three": 3}
@@ -69,14 +77,16 @@ The JSON iterators have two member functions, `key()` and `value()` to access th
 C++11 allows using range-based for loops to iterate over a container.
 
 ```cpp
-for (auto it : j_object)
+for (auto& el : j_object)
 {
-    // "it" is of type json::reference and has no key() member
-    std::cout << "value: " << it << '\n';
+    // "el" is a reference to the JSON value and has no key() member
+    std::cout << "value: " << el << '\n';
 }
 ```
 
-For this reason, the `items()` function allows accessing `iterator::key()` and `iterator::value()` during range-based for loops. In these loops, a reference to the JSON values is returned, so there is no access to the underlying iterator.
+For this reason, the [`items()`](../api/basic_json/items.md) function allows accessing `iterator::key()` and
+`iterator::value()` during range-based for loops. In these loops, a reference to the JSON values is returned, so there
+is no access to the underlying iterator.
 
 ```cpp
 for (auto& el : j_object.items())
@@ -104,11 +114,16 @@ for (auto& [key, val] : j_object.items())
 
 ### Reverse iteration order
 
-`rbegin()` and `rend()` return iterators in the reverse sequence.
+[`rbegin()`](../api/basic_json/rbegin.md) and [`rend()`](../api/basic_json/rend.md) return iterators in the reverse
+sequence.
     
-![Illustration from cppreference.com](../images/range-rbegin-rend.svg)
+<div class="nj-fig-wrap" markdown>
+--8<-- "images/range-rbegin-rend.svg"
+</div>
 
-??? example
+<p class="nj-caption" markdown>The range of `rbegin()` and `rend()` over the same elements: `rbegin()` refers to the last element and `rend()` to the position before the first one. Each reverse iterator stores an iterator to the element after the one it refers to.</p>
+
+??? example "Example: reverse iteration with `rbegin()` and `rend()`"
 
     ```cpp
     json j = {1, 2, 3, 4};
@@ -132,7 +147,7 @@ for (auto& [key, val] : j_object.items())
 
 Note that "value" means a JSON value in this setting, not values stored in the underlying containers. That is, `*begin()` returns the complete string or binary array and is also safe if the underlying string or binary array is empty.
 
-??? example
+??? example "Example: iterate over a string value"
 
     ```cpp
     json j = "Hello, world";
@@ -150,6 +165,62 @@ Note that "value" means a JSON value in this setting, not values stored in the u
 
 ## Iterator invalidation
 
-| Operations | invalidated iterators |
-|------------|-----------------------|
-| `clear`    | all                   |
+The following table shows which iterators, pointers, and references to the elements of an array or object become invalid
+when the array or object is changed. The elements of an [`ordered_json`](../api/ordered_json.md) object are stored in a
+`std::vector`, so the rules are the same as for arrays.
+
+| Operation | Arrays, and objects of `ordered_json` | Objects of `json` |
+|-----------|---------------------------------------|-------------------|
+| add an element with [`push_back`](../api/basic_json/push_back.md), [`operator+=`](../api/basic_json/operator+=.md), [`emplace_back`](../api/basic_json/emplace_back.md), [`emplace`](../api/basic_json/emplace.md), [`update`](../api/basic_json/update.md), or [`operator[]`](../api/basic_json/operator%5B%5D.md) with a new index or key | all if the storage is reallocated, otherwise only `end()` | none |
+| [`insert`](../api/basic_json/insert.md) | all if the storage is reallocated, otherwise those at or after the insertion point, including `end()` | none |
+| [`erase`](../api/basic_json/erase.md) | those at or after the first erased element, including `end()` | only those to the erased elements |
+| [`clear`](../api/basic_json/clear.md) | all | all |
+| [`swap`](../api/basic_json/swap.md) | only `end()` (see below) | only `end()` (see below) |
+
+Replacing the value of an existing element does not invalidate iterators to the elements of the surrounding array or
+object, but all iterators, pointers, and references to elements *inside* the replaced value.
+
+After a `swap`, iterators can still be dereferenced and refer to the same elements, which now belong to the other JSON
+value. However, the library checks an iterator against the value it was created from: passing it to a function of the
+other value, such as `erase()`, throws
+[`invalid_iterator.202`](../home/exceptions.md#jsonexceptioninvalid_iterator202), and comparing it with an iterator of
+the other value throws [`invalid_iterator.212`](../home/exceptions.md#jsonexceptioninvalid_iterator212). Get new
+iterators from the other value instead.
+
+??? example "Example: erase elements during iteration"
+
+    `erase()` returns an iterator to the element after the erased one, which can be used to continue the iteration.
+
+    ```cpp
+    json j = {1, 2, 3, 4};
+
+    for (auto it = j.begin(); it != j.end();)
+    {
+        if (*it == 2 || *it == 3)
+        {
+            it = j.erase(it);
+        }
+        else
+        {
+            ++it;
+        }
+    }
+
+    std::cout << j << std::endl;
+    ```
+
+    Output:
+
+    ```json
+    [1,4]
+    ```
+
+## See also
+
+- [`begin`](../api/basic_json/begin.md) - / [`end`](../api/basic_json/end.md) - iterators to the first and one past the last element
+- [`rbegin`](../api/basic_json/rbegin.md) - / [`rend`](../api/basic_json/rend.md) - reverse iterators
+- [`cbegin`](../api/basic_json/cbegin.md) - / [`cend`](../api/basic_json/cend.md) - const iterators
+- [`items`](../api/basic_json/items.md) - iterate over keys and values
+- [Object Order](object_order.md) - iteration order of object keys
+- [Element Access](element_access/index.md) - access single elements
+- [Modifying values](modifying_values.md) - add and remove elements

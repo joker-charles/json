@@ -1,8 +1,8 @@
 #include <iostream>
-#include <unordered_map>
+#include <map>
 #include <nlohmann/json.hpp>
 
-using json = nlohmann::json;
+using nlohmann::json;
 
 int main()
 {
@@ -28,7 +28,7 @@ int main()
     int v5;
     std::string v6;
     std::vector<short> v7;
-    std::unordered_map<std::string, json> v8;
+    std::map<std::string, json> v8;
 
     // use explicit conversions
     json_types["boolean"].get_to(v1);
@@ -52,7 +52,7 @@ int main()
     }
     std::cout << "\n\n";
 
-    for (auto i : v8)
+    for (const auto& i : v8)
     {
         std::cout << i.first << ": " << i.second << '\n';
     }

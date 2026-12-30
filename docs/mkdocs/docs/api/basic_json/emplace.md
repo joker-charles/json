@@ -31,7 +31,8 @@ a `#!cpp bool` denoting whether the insertion took place.
 
 ## Exception safety
 
-Strong guarantee: if an exception is thrown, there are no changes to any JSON value.
+Strong guarantee: if an exception is thrown, there are no changes to any JSON value. As an exception, a `#!json null`
+value is converted to an empty object before the element is added and keeps that type if adding the element throws.
 
 ## Exceptions
 
@@ -62,10 +63,12 @@ Logarithmic in the size of the container, O(log(`size()`)).
 
 ## See also
 
-- [emplace_back](emplace_back.md) add a value to an array
-- [insert](insert.md) add values to an array/object
+- [`emplace_back`](emplace_back.md) - add a value to an array
+- [`insert`](insert.md) - add values to an array/object
 - [Modifying values](../../features/modifying_values.md) - the article on modifying values
 
 ## Version history
 
-- Since version 2.0.8.
+- Added in version 2.0.8.
+- Fixed in version 3.13.0: for [`ordered_json`](../ordered_json.md), the value could previously only be passed as an
+  rvalue; it can now also be passed as an lvalue or a `#!cpp const` lvalue, matching the behavior of `json`.

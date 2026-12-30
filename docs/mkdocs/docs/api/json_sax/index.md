@@ -9,6 +9,30 @@ This class describes the SAX interface used by [sax_parse](../basic_json/sax_par
 different situations while the input is parsed. The boolean return value informs the parser whether to continue
 processing the input.
 
+For instance, parsing the JSON text `{"a": [1, true]}` triggers the following callbacks, in order:
+
+```mermaid
+sequenceDiagram
+    participant P as Parser
+    participant H as SAX handler
+
+    P->>H: start_object(elements)
+    P->>H: key("a")
+    P->>H: start_array(elements)
+    P->>H: number_unsigned(1)
+    P->>H: boolean(true)
+    P->>H: end_array()
+    P->>H: end_object()
+```
+
+<p class="nj-caption" markdown>Each arrow is one call from the parser to the SAX handler, from top to bottom in the
+order the calls happen.</p>
+
+Note `elements` is passed as `#!cpp std::numeric_limits<std::size_t>::max()` (i.e., "unknown") for JSON text input;
+only binary formats such as CBOR or MessagePack may report the actual number of elements in `start_object`/
+`start_array`. Also note that `1` is reported via `number_unsigned` rather than `number_integer` because it has no
+leading `-` sign.
+
 ## Template parameters
 
 `BasicJsonType`
@@ -37,6 +61,13 @@ processing the input.
 - [**start_array**](start_array.md) (_virtual_) - the beginning of an array was read
 - [**start_object**](start_object.md) (_virtual_) - the beginning of an object was read
 - [**string**](string.md) (_virtual_) - a string value was read
+
+## See also
+
+- [SAX interface](../../features/parsing/sax_interface.md) - guide to event-based parsing
+- [`sax_parse`](../basic_json/sax_parse.md) - generate SAX events from an input
+- [`parse`](../basic_json/parse.md) - DOM parsing, with optional [parser callbacks](../../features/parsing/parser_callbacks.md)
+- [Parse exceptions](../../features/parsing/parse_exceptions.md) - how parse errors are reported
 
 ## Version history
 

@@ -39,6 +39,13 @@ Whether parsing should proceed (**must return `#!cpp false`**).
     --8<-- "examples/sax_parse.output"
     ```
 
+## See also
+
+- [`sax_parse`](../basic_json/sax_parse.md) - SAX parser
+- [Parsing and Exceptions](../../features/parsing/parse_exceptions.md) - the article on handling parse errors without
+  exceptions
+- [SAX Interface](../../features/parsing/sax_interface.md) - guide to event-based parsing
+
 ## Version history
 
 - Added in version 3.2.0.

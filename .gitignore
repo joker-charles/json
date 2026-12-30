@@ -18,23 +18,17 @@
 # build directories (vscode-cmake-tools, user-defined, ...)
 /build*/
 
-# session scratch files (agent working notes, experiment TUs, negative
-# compile cases, measurement artifacts — never reproducible repo content)
-/.tmp/
-
-# agent workspace memory (session notes, not repo content)
-/.workbuddy/
-
 # fuzzers
 /tests/corpus_*
-/tests/parse_*_fuzzer
+/tests/*_fuzzer
 
 # documentation
 /docs/docset/JSON_for_Modern_C++.docset/
 /docs/docset/JSON_for_Modern_C++.tgz
 /docs/docset/docSet.dsidx
 /docs/mkdocs/.cache/
-/docs/mkdocs/docs/__pycache__/
+/docs/mkdocs/hooks/__pycache__/
+/docs/mkdocs/scripts/mermaid/node_modules/
 /docs/mkdocs/site/
 /docs/mkdocs/venv/
 
@@ -64,3 +58,19 @@ MODULE.bazel.lock
 
 # python bytecode from test/bench generators
 tests/**/__pycache__/
+
+# backups left by `make check-amalgamation` if it is interrupted
+/BUILD.bazel~
+/nlohmann_json.natvis~
+/single_include/nlohmann/*.hpp~
+
+# release outputs of `make release`
+/include.zip
+/include.zip.asc
+/json.tar.xz
+/json.tar.xz.asc
+/release_files/
+/single_include/nlohmann/*.asc
+
+# GCC module cache
+/gcm.cache/

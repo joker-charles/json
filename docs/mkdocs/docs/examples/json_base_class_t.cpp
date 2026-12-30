@@ -13,19 +13,7 @@ class visitor_adaptor_with_metadata
     void do_visit(const Ptr& ptr, const Fnc& fnc) const;
 };
 
-using json = nlohmann::basic_json <
-             std::map,
-             std::vector,
-             std::string,
-             bool,
-             std::int64_t,
-             std::uint64_t,
-             double,
-             std::allocator,
-             nlohmann::adl_serializer,
-             std::vector<std::uint8_t>,
-             visitor_adaptor_with_metadata
-             >;
+using json = nlohmann::json::with_base_class_t<visitor_adaptor_with_metadata>;
 
 template <class Fnc>
 void visitor_adaptor_with_metadata::visit(const Fnc& fnc) const
@@ -36,7 +24,7 @@ void visitor_adaptor_with_metadata::visit(const Fnc& fnc) const
 template <class Ptr, class Fnc>
 void visitor_adaptor_with_metadata::do_visit(const Ptr& ptr, const Fnc& fnc) const
 {
-    using value_t = nlohmann::detail::value_t;
+    using nlohmann::detail::value_t;
     const json& j = *static_cast<const json*>(this);
     switch (j.type())
     {

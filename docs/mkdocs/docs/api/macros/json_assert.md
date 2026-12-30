@@ -31,14 +31,14 @@ Therefore, assertions can be switched off by defining `NDEBUG`.
 
 ## Examples
 
-??? example "Example 1: default behavior"
+??? example "Example: default behavior"
 
     The following code will trigger an assertion at runtime:
 
     ```cpp
     #include <nlohmann/json.hpp>
     
-    using json = nlohmann::json;
+    using nlohmann::json;
     
     int main()
     {
@@ -47,13 +47,11 @@ Therefore, assertions can be switched off by defining `NDEBUG`.
     }
     ```
 
-    Output:
+    The assertion `#!cpp it != m_data.m_value.object->end()` fails in `#!cpp operator[]`.
+    The exact diagnostic format, source filename, and line number depend on the platform,
+    library version, and whether the single-header or multi-header version is used.
 
-    ```
-    Assertion failed: (m_value.object->find(key) != m_value.object->end()), function operator[], file json.hpp, line 2144.
-    ```
-
-??? example "Example 2: user-defined behavior"
+??? example "Example: user-defined behavior"
 
     The assertion reporting can be changed by defining `JSON_ASSERT(x)` differently.
 
@@ -64,7 +62,7 @@ Therefore, assertions can be switched off by defining `NDEBUG`.
     
     #include <nlohmann/json.hpp>
     
-    using json = nlohmann::json;
+    using nlohmann::json;
     
     int main()
     {
@@ -82,6 +80,7 @@ Therefore, assertions can be switched off by defining `NDEBUG`.
 ## See also
 
 - [Runtime Assertions](../../features/assertions.md) - overview documentation
+- [Supported Macros](../../features/macros.md) - guide to all supported macros
 
 ## Version history
 

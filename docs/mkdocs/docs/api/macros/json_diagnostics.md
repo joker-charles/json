@@ -43,7 +43,7 @@ When the macro is not defined, the library will define it to its default value.
 
 ## Examples
 
-??? example "Example 1: default behavior"
+??? example "Example: default behavior"
 
     ```cpp
     --8<-- "examples/diagnostics_standard.cpp"
@@ -57,7 +57,7 @@ When the macro is not defined, the library will define it to its default value.
 
     This exception can be hard to debug if storing the value `#!c "12"` and accessing it is further apart.
 
-??? example "Example 2: extended diagnostic messages"
+??? example "Example: extended diagnostic messages"
 
     ```cpp
     --8<-- "examples/diagnostics_extended.cpp"
@@ -71,7 +71,7 @@ When the macro is not defined, the library will define it to its default value.
 
     Now the exception message contains a JSON Pointer `/address/housenumber` that indicates which value has the wrong type.
 
-??? example "Example 3: using only diagnostic positions in exceptions"
+??? example "Example: using only diagnostic positions in exceptions"
 
     ```cpp
     --8<-- "examples/diagnostic_positions_exception.cpp"
@@ -87,7 +87,11 @@ When the macro is not defined, the library will define it to its default value.
 ## See also
 
 - [:simple-cmake: JSON_Diagnostics](../../integration/cmake.md#json_diagnostics) - CMake option to control the macro
-- [JSON_DIAGNOSTIC_POSITIONS](json_diagnostic_positions.md) - macro to access positions of elements
+- [`JSON_DIAGNOSTIC_POSITIONS`](json_diagnostic_positions.md) - macro to access positions of elements
+- [Supported Macros](../../features/macros.md) - guide to all supported macros
+- [Exceptions: extended diagnostic messages](../../home/exceptions.md#extended-diagnostic-messages) - how extended diagnostics change the messages
+- [Debugging](../../home/debugging.md) - debugging aids
+- [`exception`](../basic_json/exception.md) - base class of all exceptions thrown by the library
 
 ## Version history
 

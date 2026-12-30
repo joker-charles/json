@@ -17,6 +17,9 @@ To write a value directly to a stream (for example, a file or `#!cpp std::cout`)
 std::cout << j << std::endl;
 ```
 
+To write a file without leaving a truncated file behind when serialization fails, see
+[Reading and writing files](files.md#writing-a-json-file).
+
 !!! note "String, not raw value"
 
     `dump` always returns a **JSON text**. Serializing a JSON string therefore includes the surrounding quotes and
@@ -28,7 +31,7 @@ std::cout << j << std::endl;
 By default, `dump` produces the most compact representation without any superfluous whitespace. Passing a non-negative
 `indent` argument pretty-prints the output with the given number of spaces per level:
 
-??? example
+??? example "Example: pretty-print JSON values with `dump()`"
 
     ```cpp
     --8<-- "examples/dump.cpp"
@@ -52,7 +55,7 @@ with `\uXXXX` sequences, so that the output contains only ASCII characters:
 ```cpp
 json j = "苹果";
 j.dump();               // "苹果"
-j.dump(-1, ' ', true);  // "苹果"
+j.dump(-1, ' ', true);  // "\u82f9\u679c"
 ```
 
 ## Handling invalid UTF-8
@@ -64,8 +67,9 @@ serialization fails by default. The fourth argument of `dump` selects an
 - `strict` (default) — throw a [`type_error.316`](../home/exceptions.md#jsonexceptiontype_error316) exception.
 - `replace` — replace invalid bytes with the Unicode replacement character U+FFFD (`�`).
 - `ignore` — silently drop invalid bytes.
+- `keep` — copy invalid bytes to the output unchanged; the result is not valid UTF-8.
 
-??? example
+??? example "Example: serialize invalid UTF-8 with different error handlers"
 
     ```cpp
     --8<-- "examples/error_handler_t.cpp"
@@ -94,7 +98,7 @@ serialization fails by default. The fourth argument of `dump` selects an
 
 ## Using `std::format`, `std::print`, and `fmt`
 
-Since version 3.12.0, JSON values can be formatted directly with C++20's
+Since version 3.13.0, JSON values can be formatted directly with C++20's
 [`std::format`](https://en.cppreference.com/w/cpp/utility/format/format) whenever the standard library provides the
 `<format>` header (controlled by [`JSON_HAS_STD_FORMAT`](../api/macros/json_has_std_format.md)). This is enabled by the
 [`std::formatter<basic_json>`](../api/basic_json/std_formatter.md) specialization, which also makes JSON values work with
@@ -117,7 +121,7 @@ For the [{fmt}](https://github.com/fmtlib/fmt) library, the library ships a
 ## Serializing to other formats
 
 Besides JSON text, a value can also be serialized to the more compact [binary formats](binary_formats/index.md)
-(BJData, BSON, CBOR, MessagePack, UBJSON).
+(BJData, BON8, BSON, CBOR, MessagePack, UBJSON).
 
 ## See also
 
@@ -127,3 +131,7 @@ Besides JSON text, a value can also be serialized to the more compact [binary fo
 - [`std::formatter<basic_json>`](../api/basic_json/std_formatter.md) - use JSON values with `std::format` and `std::print`
 - [`format_as`](../api/basic_json/format_as.md) - use JSON values with the {fmt} library
 - [Parsing](parsing/index.md) - the reverse operation
+- [`error_handler_t`](../api/basic_json/error_handler_t.md) - how to treat invalid UTF-8 when dumping
+- [`basic_json_view::dump`](../api/basic_json_view/dump.md) - serialize a view directly
+- [`JSON_NO_IO`](../api/macros/json_no_io.md) - remove stream and file I/O
+- [`JSON_NO_SIMD`](../api/macros/json_no_simd.md) - disable SIMD acceleration
