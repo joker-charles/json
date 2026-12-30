@@ -19,7 +19,7 @@ development-time negative-compile and round-trip checks.
 | `delegation_matrix_wide.cpp` | same pattern under `JSON_REFLECTION_NAMESPACE_UNCONSTRAINED`: the wrapper runs and delegates |
 | `optin_odr/` | two TUs where only one sees `enable<T>`; both compile but disagree on `is_constructible` (ODR/visibility hazard) |
 | `compile_fail/` + `compile_fail.sh` | annotation negative cases; each must fail with the diagnostic on its `EXPECT-DIAG:` line; also the P2996 `#error` |
-| `namespace_compile_fail/` + `namespace_compile_fail.sh` | namespace negative cases: using-only is not an opt-in, enable-after-use, private/base/union/reference/const/unsupported members, nested type not enabled, unconstrained hard error, generic ambiguity |
+| `namespace_compile_fail/` + `namespace_compile_fail.sh` | namespace negative cases: using-only is not an opt-in, enable-after-use, private/base/union/reference/const/unsupported members, nested type not enabled, unconstrained-wide constraint rejection, generic ambiguity |
 | `optin_matrix.sh` | runs all of the above, both include layouts, plus the annotation baseline |
 | `measure_optin.sh` | generates N annotation/enable types, compares `-O2` object text/data/bss (expected identical) |
 | `check_docs_examples.sh` | compiles the mkdocs page's examples and checks its claims |

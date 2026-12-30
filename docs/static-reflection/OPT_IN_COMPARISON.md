@@ -72,9 +72,13 @@ There are two modes:
   `is_reflectable_v<T>` (annotation or `enable<T>`). `using` alone is only a
   visibility declaration; it does **not** opt a type in.
 - **unconstrained** (`JSON_REFLECTION_NAMESPACE_UNCONSTRAINED`): `using` alone
-  opts in every class/union in the namespace. This is the behavior the
-  maintainer described as a caveat: unsupported types fail inside the
-  serializer body instead of keeping today's "no serialization path" error.
+  opts in every structurally eligible flat struct in the namespace. The
+  functions remain constrained on `is_flat_reflectable_v<T>`, so a union, a
+  type with a base or non-public member, an anonymous member, or a
+  reference/const member is not a candidate and keeps today's "no serialization
+  path" error (`std::is_constructible_v<json, T>` stays false). A member that
+  is itself unserializable still reaches the serializer body and its targeted
+  `static_assert`.
 
 ### C. Annotation as optional sugar
 
@@ -99,7 +103,7 @@ core) and the precedence is tested below.
 | Works for `std::` or a closed namespace | no | **yes** | only via `enable<T>` | no |
 | Type definition depends on nlohmann | yes | **no** | no | no |
 | Unannotated/unenabled types unchanged | yes | yes | yes | **no** |
-| Unsupported type with opt-in | targeted `static_assert` | targeted `static_assert` | n/a (not an opt-in) | hard error in body |
+| Unsupported type with opt-in | targeted `static_assert` | targeted `static_assert` | n/a (not an opt-in) | structural errors excluded by constraint (`is_constructible_v` false); member-type errors get a targeted `static_assert` |
 
 The decisive result is the "type you do not own" row: `enable<T>` is the only
 route that covers both owned and unowned types without touching the type
@@ -172,8 +176,12 @@ structurally safer because it travels with the type definition.
 For an enabled type with an unsupported member, the `enable<T>` route produces
 the same targeted `static_assert` as annotation
 (`namespace_compile_fail/cf_ns_unsupported_member.cpp`). The unconstrained
-`using` route reaches the same `static_assert` for a private member, but only
-after the whole namespace has been opted in — that is the caveat.
+`using` route instead excludes a structurally ineligible type (for example a
+private member) with the constraint: it is not a candidate, so
+`is_constructible_v` is false and the user gets the library's ordinary
+"conversion ... requested" error rather than a serializer-body assertion. A
+member that is itself unserializable still reaches the body's targeted
+`static_assert` (`namespace_compile_fail/cf_ns_unsupported_member.cpp`).
 
 `using`-only in the constrained mode keeps the main library's error
 (`conversion from 'dm::plain' to non-scalar type ... requested`), which is the
@@ -190,11 +198,12 @@ B1 (`tests/static-reflection/measure_optin.sh`):
 | `enable<T>` | 77,007 | 136 | 0 |
 
 The two objects are the same size, which is expected: both front-ends call the
-same `detail::reflection_flat::to_object/from_object` core. The absolute text
-size varies slightly with the compiler/run; the comparable fact is the C1/C2
-identity, reproduced by `measure_optin.sh`. A three-run `-O0`
-wall-time check was 2.36–2.62 s (A) vs 2.32–2.41 s (B1) — within run-to-run
-noise on this machine; no claim of a systematic difference is made.
+same `detail::reflection_flat::to_object/from_object` core. Absolute text size
+is environment-specific (71,065 / 136 / 0 on another GCC 16.2.0 run); the
+comparable fact is the C1/C2 identity, reproduced by `measure_optin.sh`. A
+three-run `-O0` wall-time check was 2.36–2.62 s (A) vs 2.32–2.41 s (B1) — within
+run-to-run noise on this machine; no claim of a systematic difference is made.
+C3's codegen/compile-time cost is unmeasured.
 
 ### 2.7 Boundary evidence
 
@@ -253,8 +262,12 @@ delegates and sets a marker:
 | C3 `using` + `enable<T>` (constrained) | no — forwarding specialization wins | n/a |
 | C3 `using` (unconstrained) | **yes** — non-template ADL wrapper wins | **yes** (marker present) |
 
-This is a hard constraint on the recommendation: **C2 primary cannot satisfy
-the "own serializer delegates" use case.** The viable options are:
+This is an ergonomic constraint on the recommendation: **C2 primary cannot
+satisfy the "own serializer delegates" use case without an explicit
+`adl_serializer<T, void>` specialization** — an explicit specialization also
+wins over C1/C2 and can delegate, but requires the boilerplate this extension
+removes. C3 is the only route where the type's own ADL `to_json`/`from_json`
+runs and can call the plain functions directly. The viable options are:
 
 1. use C3 unconstrained for such types and accept its namespace-wide caveat;
 2. add a C2 variant that removes the forwarding specialization and requires
@@ -277,8 +290,11 @@ C1 as optional fallbacks:
    `nlohmann::reflection::to_json/from_json` are directly callable and are the
    one place that builds/reads values.
 2. **Make namespace `using` (unconstrained) the primary opt-in.** One
-   using-declaration pair per namespace opts in every reflectable struct in
-   that namespace; no per-type annotation or `enable<T>` is required. A
+   using-declaration pair per namespace opts in every structurally eligible
+   flat struct in that namespace; no per-type annotation or `enable<T>` is
+   required. Structurally ineligible types are excluded by the
+   `is_flat_reflectable_v<T>` constraint and keep `is_constructible_v` false,
+   rather than failing in the serializer body. A
    non-template custom serializer still wins, so the type's own
    `to_json`/`from_json` can delegate to the plain functions (§2.9).
 3. **Treat the namespace as the safety boundary.** The using-declaration must
@@ -295,11 +311,12 @@ C1 as optional fallbacks:
    experiment currently puts it behind `JSON_REFLECTION_NAMESPACE_UNCONSTRAINED`;
    the final API should not hide its primary mode behind a macro. A constrained
    mode can remain as an explicit safety opt-in.
-6. **Document the caveat as a feature of the boundary**: every type in the
-   opted-in namespace becomes a candidate, unsupported types fail with a
-   targeted `static_assert`, and a fully generic custom `to_json` plus the
-   reflection template is ambiguous. Users who cannot accept that should use
-   C2 or a narrower namespace.
+6. **Document the caveat as a feature of the boundary**: every structurally
+   eligible flat struct in the opted-in namespace becomes a candidate;
+   structurally ineligible types are not candidates (`is_constructible_v`
+   stays false); member-level failures still get the targeted `static_assert`;
+   a fully generic custom `to_json` plus the reflection template is ambiguous.
+   Users who cannot accept that should use C2 or a narrower namespace.
 7. **Document ODR/visibility**: the using-declaration must be visible before the
    first instantiation and in every TU; annotation remains the only route whose
    opt-in travels with the type definition.
