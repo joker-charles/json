@@ -1,10 +1,11 @@
 // optin_namespace_wide.cpp — the namespace-wide opt-in from Anketell's first
 // proposal, with JSON_REFLECTION_NAMESPACE_UNCONSTRAINED.
 //
-// In this mode the plain functions drop the is_reflectable<T> constraint, so a
-// namespace `using` alone opts in every class/union in that namespace. The
-// fixture proves the capability and the precedence; the hard-error side of the
-// caveat is proven by namespace_compile_fail/cf_wide_private_member.cpp.
+// In this mode the plain functions drop the is_reflectable<T> requirement, so a
+// namespace `using` alone opts in every structurally eligible flat struct in
+// that namespace. Types that are not eligible are excluded by the structural
+// constraint (so std::is_constructible_v<json, T> is false); the negative side
+// is proven by namespace_compile_fail/cf_wide_private_member.cpp.
 //
 // Build/run:
 //   g++-16 -std=c++26 -freflection -O1 -g -fsanitize=address,undefined \
@@ -19,6 +20,8 @@
 
 #include <cstdio>
 #include <string>
+#include <type_traits>
+#include <variant>
 
 using json = nlohmann::json;
 
@@ -67,6 +70,41 @@ NLOHMANN_DEFINE_TYPE_NON_INTRUSIVE(type, x)
 using nlohmann::reflection::to_json;
 using nlohmann::reflection::from_json;
 } // namespace wide_macro
+
+namespace wide_private
+{
+struct type
+{
+    int visible{};
+
+private:
+    int hidden{};
+};
+
+using nlohmann::reflection::to_json;
+using nlohmann::reflection::from_json;
+} // namespace wide_private
+
+namespace wide_base
+{
+struct base
+{
+    int base_value{};
+};
+
+struct type : base
+{
+    int derived_value{};
+};
+
+using nlohmann::reflection::to_json;
+using nlohmann::reflection::from_json;
+} // namespace wide_base
+
+static_assert(std::is_constructible_v<json, wide_flat::type>);
+static_assert(!std::is_constructible_v<json, wide_private::type>);
+static_assert(!std::is_constructible_v<json, wide_base::type>);
+static_assert(!std::is_constructible_v<json, std::variant<int, float>>);
 
 static int failures = 0;
 

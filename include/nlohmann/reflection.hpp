@@ -124,6 +124,50 @@ constexpr void validate_flat_struct()
                   "json_serializable requires all non-static data members to be public");
 }
 
+// Structural eligibility as a type trait, not a static_assert: the
+// adl_serializer specialization and the namespace `using` functions are
+// constrained on it, so an unsupported type does not make
+// std::is_constructible_v<json, T> report true. Member-level failures
+// (an unserializable member type, an anonymous member) still get the targeted
+// static_assert in to_object/from_object.
+template<typename T, bool = std::is_class_v<T> && is_complete<T>::value>
+struct is_flat_reflectable : std::false_type {};
+
+template<typename T>
+struct is_flat_reflectable<T, true>
+{
+    static consteval bool check()
+    {
+        const auto ctx = std::meta::access_context::unprivileged();
+        if (std::meta::is_union_type(^^T)
+                || !std::meta::bases_of(^^T, ctx).empty()
+                || std::meta::has_inaccessible_bases(^^T, ctx)
+                || std::meta::has_inaccessible_nonstatic_data_members(^^T, ctx))
+        {
+            return false;
+        }
+        for (const auto member : std::meta::nonstatic_data_members_of(^^T, ctx))
+        {
+            if (!std::meta::has_identifier(member))
+            {
+                return false;
+            }
+            const auto member_type = std::meta::type_of(member);
+            if (std::meta::is_reference_type(member_type)
+                    || std::meta::is_const_type(member_type))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static constexpr bool value = check();
+};
+
+template<typename T>
+inline constexpr bool is_flat_reflectable_v = is_flat_reflectable<T>::value;
+
 // SFINAE probes: can this member be written/read through the public interface?
 // (No C++20 concepts: a well-formed expression in a void_t argument makes the
 // trait true, substitution failure makes it false.)

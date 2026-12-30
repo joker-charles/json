@@ -42,12 +42,16 @@
 //     caveat.
 //
 //   * `JSON_REFLECTION_NAMESPACE_UNCONSTRAINED` (opt-in macro, for the
-//     experiment and for measuring the caveat): the plain functions lose the
-//     is_reflectable constraint, so `using` alone opts in every class/union in
-//     the namespace. Unsupported types then fail inside the serializer body
-//     instead of keeping today's "no serialization path" error. This is the
-//     behavior Anketell described as "the safety would be off"; do not enable
-//     it in a header you do not control.
+//     experiment and for measuring the caveat): the plain functions drop the
+//     is_reflectable requirement, so `using` alone opts in every structurally
+//     eligible flat struct in the namespace. They remain constrained on
+//     is_flat_reflectable_v<T>, so a union, a type with a base or non-public
+//     member, an anonymous member, or a reference/const member is not a
+//     candidate and std::is_constructible_v<json, T> stays false. A member
+//     that is itself unserializable still reaches the serializer body and is
+//     rejected by its targeted static_assert. This is the behavior Anketell
+//     described as "the safety would be off"; do not enable it in a header
+//     you do not control.
 //
 // Precedence (verified by tests/static-reflection/optin_conflicts.cpp):
 //   * an explicit adl_serializer<T> specialization wins over everything here;
@@ -104,10 +108,10 @@ inline constexpr bool is_enabled_only_v =
 } // namespace detail
 
 #if defined(JSON_REFLECTION_NAMESPACE_UNCONSTRAINED)
-/// Unconstrained experimental mode: `using` alone opts in every class/union.
+/// Unconstrained experimental mode: `using` alone opts in every structurally
+/// eligible flat struct.
 template<typename BasicJsonType, typename T,
-         std::enable_if_t<(std::is_class_v<T> || std::is_union_v<T>)
-                          && ::nlohmann::detail::reflection_flat::is_complete<T>::value, int> = 0>
+         std::enable_if_t<::nlohmann::detail::reflection_flat::is_flat_reflectable_v<T>, int> = 0>
 #else
 /// Default (constrained) mode: only enabled/annotated types are candidates.
 template<typename BasicJsonType, typename T,
@@ -121,8 +125,7 @@ void to_json(BasicJsonType& j, const T& value)
 
 #if defined(JSON_REFLECTION_NAMESPACE_UNCONSTRAINED)
 template<typename BasicJsonType, typename T,
-         std::enable_if_t<(std::is_class_v<T> || std::is_union_v<T>)
-                          && ::nlohmann::detail::reflection_flat::is_complete<T>::value, int> = 0>
+         std::enable_if_t<::nlohmann::detail::reflection_flat::is_flat_reflectable_v<T>, int> = 0>
 #else
 template<typename BasicJsonType, typename T,
          std::enable_if_t<is_reflectable_v<T>, int> = 0>
