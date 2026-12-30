@@ -114,7 +114,7 @@ Whether the negative-compile harness ships in the first PR or stays branch-local
 
 Only GCC 16 implements P2996 today, so the extension stays experimental until a second implementation exists, and the API may change. With `JSON_USE_REFLECTION` undefined the add-on header is a no-op, so C++11–C++20 builds and the per-header self-containment check are unaffected. `JSON_USE_REFLECTION` is only consulted by the add-on header; a P2996 toolchain is required when it is defined (and both `__cpp_impl_reflection` and `__cpp_lib_reflection` are checked, because the header also needs `<meta>`).
 
-The add-on is deliberately not amalgamated into `single_include`. The latest `develop` has a `nlohmann.json` module (`src/modules/json.cppm`); the add-on is header-only today and is not exported from that module. Whether a module interface is required for v1 is question 8.
+The add-on is deliberately not amalgamated into `single_include`. The latest `develop` has a `nlohmann.json` module (`src/modules/json.cppm`); the add-on is header-only today and is not exported from that module. In a local test, importing `nlohmann.json` and then textually including the add-on hits GCC's known module redefinition issue (#5103); a separate `nlohmann.reflection` module (including the add-on headers in its global module fragment) did compile and round-trip on GCC 16.2.0. Whether a module interface is required for v1 is question 8.
 
 ### Verification
 
