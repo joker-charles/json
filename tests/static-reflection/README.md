@@ -1,8 +1,10 @@
-# Static-reflection fixtures
+# Static-reflection fixtures (branch-local)
 
-Fixtures and harnesses for `<nlohmann/reflection.hpp>` and, on the
-`reflection-opt-in-compare` experiment branch,
-`<nlohmann/reflection_namespace.hpp>`.
+Verification tooling for `<nlohmann/reflection.hpp>` and, on this candidate
+branch, `<nlohmann/reflection_namespace.hpp>`. **Not part of the upstream PR**:
+upstream tests live in `tests/src/unit-static_reflection.cpp` (doctest, gated on
+`JSON_USE_REFLECTION`); these fixtures and harnesses stay on the branch for
+development-time negative-compile and round-trip checks.
 
 | File | Purpose |
 |---|---|
@@ -24,8 +26,10 @@ Fixtures and harnesses for `<nlohmann/reflection.hpp>` and, on the
 
 The doctest target lives in the main suite:
 `tests/src/unit-static_reflection.cpp` (`test-static_reflection_cpp26`), which
-gets `-DJSON_USE_REFLECTION` from `tests/CMakeLists.txt`. The runtime fixtures
-define the macro in-source; the harnesses pass it per compile.
+gets `-DJSON_USE_REFLECTION` from `tests/CMakeLists.txt`. It is registered only
+for multi-header builds (`JSON_MultipleHeaders=ON`, the default): a
+`single_include`-only build does not ship the add-on. The runtime fixtures
+define the macro in-source; the harness scripts pass it per compile.
 
 ```sh
 GXX=g++-16 bash tests/static-reflection/compile_fail.sh
