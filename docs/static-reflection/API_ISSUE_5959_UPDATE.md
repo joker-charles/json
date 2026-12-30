@@ -82,9 +82,11 @@ namespace-wide `using` is not desirable.
 6. **Same-core codegen.** A 40-type `-O2` object is byte-size identical for C1
    and C2, as expected from the shared core. Absolute numbers are
    environment-specific (77,007 and 71,065 text bytes on two GCC 16.2.0 runs).
-   C3's codegen/compile-time cost is unmeasured. This is **not** a claim of zero
-   overhead versus the macro path: the legacy branch already measured that
-   reflection carries a per-type cost.
+   C3 was measured on the same fixture: 71,057 bytes in one run (same as C1/C2)
+   and 71,003 in another (54 bytes smaller); `-O0` compile time was within the
+   same run-to-run noise. This is **not** a claim of zero overhead versus the
+   macro path: the legacy branch already measured that reflection carries a
+   per-type cost.
 
 7. **Diagnostics.** Explicit opt-ins (C1/C2) get targeted `static_assert`s for
    union/base/private/reference/const/anonymous/unsupported members. The

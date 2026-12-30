@@ -189,21 +189,26 @@ same diagnostic an unannotated type gets today.
 
 ### 2.6 Code size and compile time
 
-A 40-type fixture with two members per type was compiled at `-O2 -c` with A and
-B1 (`tests/static-reflection/measure_optin.sh`):
+A 40-type fixture with two members per type was compiled at `-O2 -c` with A,
+B1 and the wide B2 route (`tests/static-reflection/measure_optin.sh`, GCC
+16.2.0):
 
 | | text | data | bss |
 |---|---|---|---|
-| annotation | 77,007 | 136 | 0 |
-| `enable<T>` | 77,007 | 136 | 0 |
+| annotation | 71,057 | 136 | 0 |
+| `enable<T>` | 71,057 | 136 | 0 |
+| wide `using` | 71,057 | 136 | 0 |
 
-The two objects are the same size, which is expected: both front-ends call the
-same `detail::reflection_flat::to_object/from_object` core. Absolute text size
-is environment-specific (71,065 / 136 / 0 on another GCC 16.2.0 run); the
-comparable fact is the C1/C2 identity, reproduced by `measure_optin.sh`. A
-three-run `-O0` wall-time check was 2.36–2.62 s (A) vs 2.32–2.41 s (B1) — within
-run-to-run noise on this machine; no claim of a systematic difference is made.
-C3's codegen/compile-time cost is unmeasured.
+All three front-ends call the same `detail::reflection_flat::to_object/
+from_object` core, so the object sizes are essentially the same. The durable
+claim is the C1/C2 identity (both are `adl_serializer` specializations); C3
+goes through ADL and was measured separately: one run gave 71,057 for C1/C2
+and 71,003 for C3 (54 bytes, 0.08%, smaller), while the same run above gave
+71,057 for all three. Absolute text size is environment-specific. A three-run
+`-O0` wall-time check was 1.64–1.66 s (A), 1.55–1.62 s (B1) and 1.60–1.68 s
+(C3): within run-to-run noise; no claim of a systematic difference. This is
+still **not** a claim of zero overhead versus the macro path (the legacy branch
+measured a per-type reflection cost).
 
 ### 2.7 Boundary evidence
 
