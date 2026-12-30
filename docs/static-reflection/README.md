@@ -25,6 +25,7 @@ sugar). The comparison and recommendation are in
 | [`EXTENSION.md`](EXTENSION.md) | the annotation contract: opt-in, what serializes, what is rejected and with which diagnostic, semantics, non-goals |
 | [`OPT_IN_COMPARISON.md`](OPT_IN_COMPARISON.md) | annotation vs `enable<T>` vs namespace `using`: scope, precedence, ODR, diagnostics, size, recommendation |
 | [`API_ISSUE_5959_UPDATE.md`](API_ISSUE_5959_UPDATE.md) | comment-ready update for #5959 (not posted) |
+| [`ISSUE_BODY_5959_REVISED.md`](ISSUE_BODY_5959_REVISED.md) | the updated #5959 issue body |
 | [`VERIFIED_FACTS.md`](VERIFIED_FACTS.md) | verified toolchain and P2996 facts — do not re-derive |
 | this file | commands, upstream plan, history |
 
@@ -70,12 +71,15 @@ it per compile, and the runtime fixture defines it in-source.
 
 ## Proposing it upstream
 
-The maintainer agreed to consider an opt-in, C++26-only extension, under these
-conditions — they are the acceptance criteria for the branch:
+The maintainer agreed to consider an opt-in, C++26-only extension, under the
+original conditions below; in #5384 he then asked to compare the opt-in styles
+and said nothing was decided yet. The candidate now proposes the namespace
+`using` route as primary (see [`ISSUE_BODY_5959_REVISED.md`](ISSUE_BODY_5959_REVISED.md)):
 
 1. a separate header, never included by `json.hpp` or `single_include`;
-2. per-type opt-in only (`struct [[=nlohmann::json_serializable{}]] S`),
-   unannotated types unchanged;
+2. the opt-in surface is under comparison: C3 namespace `using` (proposed
+   primary), C2 `enable<T>` (per-type fallback) and C1 annotation (optional
+   sugar); unannotated/unenabled types unchanged;
 3. public API only — no reflection into `basic_json`'s private members;
 4. no core-header changes in the same effort, and no binary formats;
 5. small first PR — nested types via the normal ADL path plus the actionable
@@ -90,25 +94,20 @@ GCC 16 CI job. The fixtures/harnesses under `tests/static-reflection/` and this
 directory are branch-local verification notes and are not shipped. No
 core-header or single-header change.
 
-The surface proposed upstream (issue
-[#5959](https://github.com/nlohmann/json/issues/5959), following the
-maintainer's reply in
-[#5384](https://github.com/nlohmann/json/discussions/5384)):
+The original surface proposed in issue
+[#5959](https://github.com/nlohmann/json/issues/5959) was annotation-only. After
+the maintainer's #5384 reply, the candidate proposes plain functions in
+`nlohmann::reflection` as the primary layer, opted in by a namespace `using`
+pair, with `enable<T>` and the annotation as per-type alternatives. The current
+ready-to-paste issue body is
+[`ISSUE_BODY_5959_REVISED.md`](ISSUE_BODY_5959_REVISED.md); the experiment
+currently ships two headers (`reflection.hpp` + `reflection_namespace.hpp`) and
+the wide mode behind `JSON_REFLECTION_NAMESPACE_UNCONSTRAINED`.
 
-- header name: `<nlohmann/reflection.hpp>`;
-- annotation name: `nlohmann::json_serializable`, used as
-  `struct [[=nlohmann::json_serializable{}]] S`;
-- macro name: `JSON_USE_REFLECTION`, undefined by default; a presence switch,
-  so any definition enables it; defining it without P2996 is a `#error`, never a
-  silent no-op;
-- namespace: `nlohmann`, as for the rest of the public API.
-
-**This experiment branch does not change that upstream PR 1 surface.** The
-namespace header and the comparison are branch-local evidence for the question
-the maintainer asked in #5384; if `enable<T>` is chosen as the primary route,
-the annotation header and the namespace header can be merged or PR 1 can be
-revised before upstreaming. See
-[`OPT_IN_COMPARISON.md`](OPT_IN_COMPARISON.md) §3 for the recommendation.
+The annotation-only prototype remains on
+[`feature/static-reflection`](https://github.com/joker-charles/json/tree/feature/static-reflection);
+the namespace routes and the comparison are on this candidate branch. See
+[`OPT_IN_COMPARISON.md`](OPT_IN_COMPARISON.md) §3 for the remaining decisions.
 
 ## History
 
